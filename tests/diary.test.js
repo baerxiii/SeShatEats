@@ -34,6 +34,7 @@ function setup(overrides = {}) {
     recipe_ingredients: [{ id: 4, recipe_id: 3, canada_food_id: 5, grams: 200 }],
     canada_foods: [{ id: 5, calories: 100, protein_g: 4, carbs_g: 20, fat_g: 2, weight_g: 100 }]
   };
+  if (overrides.foodServings !== undefined) rows.food_logs[0].servings = overrides.foodServings;
   if (overrides.missingRecipe) rows.recipes = [];
   function from(table) {
     const request = { table, filters: [], action: "read" };
@@ -92,6 +93,13 @@ test("loads food and recipe entries, calculates totals and deletes from the corr
   const foodButton = get("breakfastFoods").children[0].button;
   await foodButton.listeners.click({ currentTarget: foodButton });
   assert.ok(app.requests.some(r => r.table === "food_logs" && r.action === "delete" && r.filters.some(([key, value]) => key === "id" && value === 1)));
+});
+
+test("calculates diary nutrition for a fractional food serving", async () => {
+  const app = setup({ foodServings: 0.6 });
+  await vm.runInContext("loadDiary()", app.context);
+  assert.equal(app.elements.get("breakfastCalories").textContent, "30 cal");
+  assert.match(app.elements.get("breakfastFoods").children[0].innerHTML, /30 cal · P 0\.6g · C 6\.0g/);
 });
 
 test("reports read and delete permission errors instead of hiding entries", async () => {
