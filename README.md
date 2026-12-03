@@ -30,6 +30,7 @@ Run the dashboard and diary regression tests with `node --test tests/*.test.js`.
 ## Food lookup
 
 Food Search reads `canada_foods` and active `restaurant_foods`. Canadian nutrition is scaled by `weight_g` when provided; restaurant values are treated as per menu serving.
+Food diary amounts accept fractional servings, or grams when a food has a known serving weight. Recipe diary amounts also accept fractional servings.
 
 ## Security
 

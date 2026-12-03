@@ -73,8 +73,14 @@
     <form id="addFoodForm">
         <h2 id="dialogTitle">Add food to diary</h2>
         <p id="selectedFoodName"></p>
-        <label for="servings">Servings</label>
-        <input id="servings" name="servings" type="number" min="0.25" step="0.25" value="1" required>
+        <label for="servings">Amount</label>
+        <input id="servings" name="servings" type="number" min="0" step="any" value="1" required>
+        <label for="amountUnit">Unit</label>
+        <select id="amountUnit">
+            <option value="servings">Servings</option>
+            <option value="grams">Grams</option>
+        </select>
+        <p id="amountHelp"></p>
         <label for="dialogMealType">Meal</label>
         <select id="dialogMealType" name="mealType">
             <option>Breakfast</option>
@@ -426,6 +432,14 @@ async function openAddDialog(lookupKey) {
     selectedFood = food;
     document.getElementById('selectedFoodName').textContent = food.item_name;
     document.getElementById('servings').value = '1';
+    const servingWeight = Number(food.weight_g);
+    const hasWeight = food.source !== 'Restaurant' && Number.isFinite(servingWeight) && servingWeight > 0;
+    const unit = document.getElementById('amountUnit');
+    unit.value = 'servings';
+    unit.options[1].disabled = !hasWeight;
+    document.getElementById('amountHelp').textContent = hasWeight
+        ? `1 serving = ${servingWeight} g.`
+        : 'Grams are unavailable because this food has no known serving weight.';
     document.getElementById('dialogMealType').value = document.getElementById('mealType').value;
     document.getElementById('dialogStatus').textContent = '';
     document.getElementById('addFoodDialog').showModal();
@@ -440,12 +454,19 @@ document.getElementById('addFoodForm').addEventListener('submit', async event =>
     event.preventDefault();
     if (!selectedFood) return;
 
-    const servings = Number(document.getElementById('servings').value);
+    const amount = Number(document.getElementById('servings').value);
+    const unit = document.getElementById('amountUnit').value;
     const message = document.getElementById('dialogStatus');
     const button = document.getElementById('confirmAdd');
 
-    if (!Number.isFinite(servings) || servings <= 0) {
-        message.textContent = 'Enter a serving amount greater than zero.';
+    if (!Number.isFinite(amount) || amount <= 0) {
+        message.textContent = 'Enter an amount greater than zero.';
+        return;
+    }
+
+    let servingWeight = Number(selectedFood.weight_g);
+    if (unit === 'grams' && (selectedFood.source === 'Restaurant' || !Number.isFinite(servingWeight) || servingWeight <= 0)) {
+        message.textContent = 'Grams are unavailable because this food has no known serving weight.';
         return;
     }
 
@@ -461,7 +482,6 @@ document.getElementById('addFoodForm').addEventListener('submit', async event =>
 
         const log = {
             user_id: session.user.id,
-            servings,
             meal_type: document.getElementById('dialogMealType').value,
             log_date: localDateKey(),
             food_date: localDateKey()
@@ -473,16 +493,24 @@ document.getElementById('addFoodForm').addEventListener('submit', async event =>
             log.canada_food_id = Number(selectedFood.id);
         } else if (selectedFood.source === 'Online') {
             const sourceLabel = selectedFood.provider || 'Open Food Facts';
-            const { data: existing } = await supabaseClient
+            const { data: existing, error: lookupError } = await supabaseClient
                 .from('canada_foods')
-                .select('id')
+                .select('id,weight_g')
                 .eq('item_name', selectedFood.item_name)
                 .eq('source', sourceLabel)
                 .limit(1)
                 .maybeSingle();
 
+            if (lookupError) throw lookupError;
             if (existing?.id) {
                 log.canada_food_id = Number(existing.id);
+                if (unit === 'grams') {
+                    const savedWeight = Number(existing.weight_g);
+                    if (!Number.isFinite(savedWeight) || savedWeight !== servingWeight) {
+                        throw new Error('The saved version of this food has a different or unknown serving weight. Choose the saved Canadian food result or enter servings instead.');
+                    }
+                    servingWeight = savedWeight;
+                }
             } else {
                 const { data: inserted, error: insertFoodError } = await supabaseClient
                     .from('canada_foods')
@@ -507,10 +535,15 @@ document.getElementById('addFoodForm').addEventListener('submit', async event =>
             }
         }
 
+        const servings = unit === 'grams' ? amount / servingWeight : amount;
+        if (!Number.isFinite(servings) || servings <= 0) {
+            throw new Error('The amount is too small or too large to save.');
+        }
+        log.servings = servings;
         const { error } = await supabaseClient.from('food_logs').insert(log);
         if (error) throw error;
 
-        message.textContent = `Added ${servings} serving(s) of ${selectedFood.item_name}.`;
+        message.textContent = `Added ${amount} ${unit === 'grams' ? 'g' : 'serving(s)'} of ${selectedFood.item_name}.`;
         statusDiv.textContent = `${selectedFood.item_name} added to your diary.`;
         setTimeout(() => document.getElementById('addFoodDialog').close(), 700);
     } catch (error) {
