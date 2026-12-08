@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" href="../favicon.ico?v=2" type="image/x-icon">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu importer — SeShatEats</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    .import-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px}
+    .import-table-wrap{overflow-x:auto}
+    .import-table-wrap table{min-width:860px;font-size:.9rem}
+    .import-table-wrap th{white-space:nowrap}
+    .import-errors{color:var(--red)}
+    .import-errors li{margin:6px 0}
+    .import-status{min-height:1.6em}
+    .import-option{display:flex;align-items:center;gap:10px}
+    .import-option input{width:auto;min-height:auto}
+    #pdfText,#csvInput{min-height:220px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9rem}
+    .small-button{padding:8px 12px}
+  </style>
+</head>
+<body>
+  <nav aria-label="Main navigation">
+    <a href="../index.html">🍎 SeShatEats</a>
+    <a href="../search.html">Food search</a>
+    <a href="../diary.html">Diary</a>
+    <a href="importer.html" aria-current="page">Admin tools</a>
+  </nav>
+  <header>
+    <p>DATA MANAGEMENT</p>
+    <h1>Restaurant menu importer</h1>
+    <p>Prepare menu rows from a CSV or extract text from a PDF, then review and download a validated CSV for Supabase.</p>
+  </header>
+
+  <section class="card notice">
+    <strong>Safe import workflow:</strong> this repo's migrations define catalog read access, not browser-side catalog writes.
+    This page never writes to Supabase or uses a service-role key. After reviewing the preview, download the CSV and import it into
+    <code>restaurant_foods</code> in Supabase Table Editor. Set <code>active</code> to true only for entries you want searchable.
+  </section>
+
+  <section class="card">
+    <h2>Menu details</h2>
+    <div class="import-grid">
+      <div>
+        <label for="restaurant">Restaurant name</label>
+        <input id="restaurant" autocomplete="organization" placeholder="e.g. Green Garden Cafe">
+      </div>
+      <div>
+        <label for="sourceUrl">Nutrition source URL (optional)</label>
+        <input id="sourceUrl" type="url" placeholder="https://example.com/nutrition.pdf">
+      </div>
+    </div>
+    <label class="import-option"><input id="defaultActive" type="checkbox" checked> Mark imported rows active</label>
+  </section>
+
+  <div class="import-grid">
+    <section class="card">
+      <h2>Import CSV</h2>
+      <p>Choose a CSV file or paste its contents below. Required columns: <code>item_name, calories, protein_g, carbs_g, fat_g</code>. Restaurant can be set above or per row.</p>
+      <label for="csvFile">CSV file</label>
+      <input id="csvFile" type="file" accept=".csv,text/csv">
+      <label for="csvInput">CSV data</label>
+      <textarea id="csvInput" spellcheck="false" placeholder="item_name,calories,protein_g,carbs_g,fat_g,serving_size&#10;Garden bowl,420,18,52,14,1 bowl"></textarea>
+    </section>
+
+    <section class="card">
+      <h2>Extract PDF text</h2>
+      <p>PDF layouts vary, so extraction is best-effort. Text is processed in your browser only; use it to prepare rows in the CSV editor, then preview them.</p>
+      <label for="pdfFile">Nutrition menu PDF</label>
+      <input id="pdfFile" type="file" accept="application/pdf,.pdf">
+      <p id="pdfStatus" class="import-status" role="status" aria-live="polite"></p>
+      <label for="pdfText">Extracted text (select/copy as needed)</label>
+      <textarea id="pdfText" readonly placeholder="Extracted PDF text will appear here."></textarea>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Review rows</h2>
+    <div class="button-row">
+      <button id="previewButton" type="button">Preview and validate</button>
+      <button id="downloadButton" class="secondary" type="button" disabled>Download validated CSV</button>
+    </div>
+    <p id="status" class="import-status" role="status" aria-live="polite"></p>
+    <ul id="errors" class="import-errors" aria-live="polite"></ul>
+    <div id="preview" class="import-table-wrap" aria-live="polite"></div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  <script src="../js/menu-importer.js"></script>
+  <script src="menu-importer.js"></script>
+</body>
+</html>
