@@ -45,7 +45,11 @@ body{
 
     display:flex;
 
-    gap:20px;
+    flex-wrap:wrap;
+
+    align-items:center;
+
+    gap:12px 20px;
 
     margin-bottom:25px;
 
@@ -66,7 +70,8 @@ body{
 
 }
 
-.navbar a.active{
+.navbar a[aria-current="page"],
+.navbar a:hover{
 
     color:#176b48;
 
@@ -338,28 +343,13 @@ body{
 
 <body>
 
-<nav class="navbar">
-
-    <a href="index.html">
-        🏠 Dashboard
-    </a>
-
-    <a href="search.html">
-        🔍 Search
-    </a>
-
-    <a href="diary.html" class="active">
-        📖 Diary
-    </a>
-
-    <a href="recipes.html">
-        🍲 Recipes
-    </a>
-
-    <a href="account.html">
-        Account
-    </a>
-
+<nav class="navbar" aria-label="Main navigation">
+    <a href="index.html">🏠 Dashboard</a>
+    <a href="search.html">🔍 Search</a>
+    <a href="diary.html" aria-current="page">📖 Diary</a>
+    <a href="recipes.html">🍲 Recipes</a>
+    <a href="account.html">Account</a>
+    <a href="admin/menu-importer.html">Import menu</a>
 </nav>
 
 <div class="container">
