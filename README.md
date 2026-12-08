@@ -32,6 +32,8 @@ Run the dashboard and diary regression tests with `node --test tests/*.test.js`.
 Food Search reads `canada_foods` and active `restaurant_foods`. Canadian nutrition is scaled by `weight_g` when provided; restaurant values are treated as per menu serving.
 Food diary amounts accept fractional servings, or grams when a food has a known serving weight. Recipe diary amounts also accept fractional servings.
 
+Food Search shows sugar when the source provides it, and "Unavailable" otherwise. To store sugar for local foods, apply `supabase/migrations/202611040006_food_sugar.sql`, then enter `sugar_g` in the relevant catalog row using the same serving basis as its other nutrition values. Existing rows are not populated by the migration.
+
 ## Importing restaurant menus
 
 Open `admin/menu-importer.html` to prepare menu data from CSV or extract text from a PDF in your browser. PDF text extraction is best-effort because menu layouts vary; format the values as CSV in the page, preview and validate them, then download the prepared CSV. Import that CSV into the Supabase `restaurant_foods` table and set `active` to true for foods that should appear in search. The repo's catalog policies grant read access; the page does not write directly to Supabase or require a service-role key.

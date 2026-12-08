@@ -9,8 +9,10 @@ function setup(options = {}) {
   const document = {
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, {
-        value: "", textContent: "", options: [{}, {}], listeners: {},
+        value: "", textContent: "", innerHTML: "", options: [{}, {}], listeners: {},
         addEventListener(event, callback) { this.listeners[event] = callback; },
+        replaceChildren() { this.innerHTML = ""; },
+        insertAdjacentHTML(position, html) { this.innerHTML += html; },
         showModal() {}, focus() {}
       });
       return elements.get(id);
@@ -20,13 +22,15 @@ function setup(options = {}) {
   const context = vm.createContext({
     document, renderAuthState() {}, getCurrentSession: async () => ({ user: { id: "user-1" } }),
     localDateKey: () => "2026-12-03", location: { search: "" }, URLSearchParams, console,
-    setTimeout() {}, clearTimeout() {},
+    setTimeout() {}, clearTimeout() {}, AbortController,
+    fetch: options.fetch,
     supabaseClient: {
       from(table) {
         const request = { table };
         requests.push(request);
         return {
-          select() { return this; }, eq() { return this; }, limit() { return this; },
+          select() { return this; }, eq() { return this; }, ilike() { return this; }, limit() { return this; },
+          then(callback) { return Promise.resolve({ data: options.searchRows || [], error: null }).then(callback); },
           maybeSingle: async () => ({ data: options.existing || null, error: options.lookupError || null }),
           insert(row) {
             request.row = row;
@@ -114,4 +118,50 @@ test("rejects zero and negative amounts without writing", async () => {
     assert.match(app.document.getElementById("dialogStatus").textContent, /greater than zero/);
   }
   assert.equal(app.requests.length, 0);
+});
+
+test("reads sugar from online sources without inventing missing values", async () => {
+  const app = setup({
+    fetch: async url => ({
+      ok: true,
+      json: async () => url.includes("nal.usda.gov")
+        ? { foods: [
+          { fdcId: 1, description: "Coffee", foodNutrients: [{ nutrientId: 2000, value: 16 }] },
+          { fdcId: 2, description: "Tea", foodNutrients: [] }
+        ] }
+        : { hits: [
+          { code: "1", product_name: "Coffee", nutriments: { "energy-kcal_serving": 100, sugars_serving: 0 } },
+          { code: "2", product_name: "Tea", nutriments: { "energy-kcal_100g": 10 } }
+        ] }
+    })
+  });
+  const usda = await vm.runInContext("searchUSDA('coffee')", app.context);
+  const off = await vm.runInContext("searchOpenFoodFactsV2('coffee')", app.context);
+  assert.equal(usda[0].sugar_g, 16);
+  assert.equal(usda[1].sugar_g, null);
+  assert.equal(off[0].sugar_g, 0);
+  assert.equal(off[1].sugar_g, null);
+});
+
+test("distinguishes unavailable sugar from zero", () => {
+  const app = setup();
+  for (const [value, expected] of [[null, null], ["", null], [undefined, null], [-1, null], [0, 0], ["16.4", 16.4]]) {
+    app.context.value = value;
+    assert.equal(vm.runInContext("optionalNutrient(value)", app.context), expected);
+  }
+});
+
+test("shows sugar or unavailable on local food results", async () => {
+  const app = setup({ searchRows: [
+    { id: 1, item_name: "Double Double", restaurant: "Tim Hortons", sugar_g: 16 },
+    { id: 2, item_name: "Unsweetened", restaurant: "Tim Hortons", sugar_g: 0 },
+    { id: 3, item_name: "Unknown", restaurant: "Tim Hortons", sugar_g: null }
+  ] });
+  app.document.getElementById("search").value = "coffee";
+  app.document.getElementById("sourceFilter").value = "restaurant";
+  await vm.runInContext("searchFoods(false)", app.context);
+  const results = app.document.getElementById("results").innerHTML;
+  assert.match(results, /Sugar<strong>16g<\/strong>/);
+  assert.match(results, /Sugar<strong>0g<\/strong>/);
+  assert.match(results, /Sugar<strong>Unavailable<\/strong>/);
 });

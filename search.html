@@ -128,6 +128,12 @@ function fmt(v) {
     return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 1 }) : '0';
 }
 
+function optionalNutrient(value) {
+    if (value == null || String(value).trim() === '') return null;
+    const number = Number(value);
+    return Number.isFinite(number) && number >= 0 ? Number(number.toFixed(1)) : null;
+}
+
 function fetchWithTimeout(url, ms = 10000) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), ms);
@@ -185,6 +191,7 @@ async function searchUSDA(query) {
             protein_g: Number(getVal(1003).toFixed(1)),
             carbs_g: Number(getVal(1005).toFixed(1)),
             fat_g: Number(getVal(1004).toFixed(1)),
+            sugar_g: optionalNutrient(f.foodNutrients?.find(x => x.nutrientId === 2000)?.value),
             fiber_g: Number(getVal(1079).toFixed(1)),
             sodium_mg: Math.round(getVal(1093)),
             serving_measure: f.servingSize ? `${f.servingSize} ${f.servingSizeUnit || 'g'}` : '100 g',
@@ -224,6 +231,7 @@ async function searchOpenFoodFactsV2(query) {
                 protein_g: Number((Number(n[`proteins${suffix}`]) || 0).toFixed(1)),
                 carbs_g: Number((Number(n[`carbohydrates${suffix}`]) || 0).toFixed(1)),
                 fat_g: Number((Number(n[`fat${suffix}`]) || 0).toFixed(1)),
+                sugar_g: optionalNutrient(n[`sugars${suffix}`]),
                 fiber_g: Number((Number(n[`fiber${suffix}`]) || 0).toFixed(1)),
                 sodium_mg: Math.round((Number(n[`sodium${suffix}`]) || 0) * 1000),
                 serving_measure: hasServing ? (p.serving_size || '1 serving') : '100 g',
@@ -235,7 +243,7 @@ async function searchOpenFoodFactsV2(query) {
 }
 
 async function searchOnlineDatabases(query) {
-    const cacheKey = `seshateats_online_${query.toLowerCase()}`;
+    const cacheKey = `seshateats_online_v2_${query.toLowerCase()}`;
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
         return { source: 'Online', data: JSON.parse(cached), error: null };
@@ -294,7 +302,7 @@ async function searchFoods(includeOnline = true) {
         requests.push(
             supabaseClient
                 .from('canada_foods')
-                .select('id,category,item_name,calories,protein_g,carbs_g,fat_g,fiber_g,sodium_mg,source,serving_measure,weight_g')
+                .select('*')
                 .ilike('item_name', pattern)
                 .limit(40)
                 .then(r => ({ source: 'Canada', ...r }))
@@ -302,7 +310,7 @@ async function searchFoods(includeOnline = true) {
     }
 
     if (filter === 'all' || filter === 'restaurant') {
-        const cols = 'id,restaurant,category,item_name,calories,protein_g,carbs_g,fat_g,serving_size,source_url';
+        const cols = '*';
         requests.push(
             supabaseClient
                 .from('restaurant_foods')
@@ -410,6 +418,7 @@ async function searchFoods(includeOnline = true) {
                 <div class="macro">Protein<strong>${fmt(f.protein_g)}g</strong></div>
                 <div class="macro">Carbs<strong>${fmt(f.carbs_g)}g</strong></div>
                 <div class="macro">Fat<strong>${fmt(f.fat_g)}g</strong></div>
+                <div class="macro">Sugar<strong>${optionalNutrient(f.sugar_g) === null ? 'Unavailable' : `${fmt(f.sugar_g)}g`}</strong></div>
             </div>
             ${f.source_url ? `<p><a href="${esc(f.source_url)}" target="_blank" rel="noopener noreferrer">View nutrition source ↗</a></p>` : ''}
             <button type="button" onclick="openAddDialog('${esc(f.lookupKey)}')">Add to diary</button>
