@@ -12,7 +12,8 @@ function scaledNutrition(food, amount = 1) {
     calories: Number(food?.calories || 0) * factor,
     protein: Number(food?.protein_g || 0) * factor,
     carbs: Number(food?.carbs_g || 0) * factor,
-    fat: Number(food?.fat_g || 0) * factor
+    fat: Number(food?.fat_g || 0) * factor,
+    sugar: food?.sugar_g == null || food.sugar_g === "" ? null : Number(food.sugar_g) * factor
   };
 }
 
@@ -28,6 +29,7 @@ function addNutrition(total, item) {
   total.protein += item.protein;
   total.carbs += item.carbs;
   total.fat += item.fat;
+  if (item.sugar != null) total.sugar = (total.sugar || 0) + item.sugar;
   return total;
 }
 
@@ -54,13 +56,13 @@ async function loadCanadianRecipeTotals(recipeIds) {
   let foodById = new Map();
   if (canadaIds.length) {
     const { data: foods, error: foodError } = await supabaseClient
-      .from('canada_foods').select('id,item_name,calories,protein_g,carbs_g,fat_g,weight_g,serving_measure').in('id', canadaIds);
+      .from('canada_foods').select('id,item_name,calories,protein_g,carbs_g,fat_g,sugar_g,weight_g,serving_measure').in('id', canadaIds);
     if (foodError) return { recipes: new Map(), error: foodError };
     foodById = new Map((foods || []).map(food => [String(food.id), food]));
   }
 
   const totals = new Map((recipeRows || []).map(recipe => [String(recipe.id), {
-    ...recipe, calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, legacyIngredients: 0
+    ...recipe, calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, sugar_g: null, legacyIngredients: 0
   }]));
   (ingredients || []).forEach(ingredient => {
     const total = totals.get(String(ingredient.recipe_id));
@@ -75,6 +77,7 @@ async function loadCanadianRecipeTotals(recipeIds) {
     total.protein_g += macros.protein;
     total.carbs_g += macros.carbs;
     total.fat_g += macros.fat;
+    if (macros.sugar != null) total.sugar_g = (total.sugar_g || 0) + macros.sugar;
   });
   return { recipes: totals, error: null };
 }

@@ -102,6 +102,17 @@ test("calculates diary nutrition for a fractional food serving", async () => {
   assert.match(app.elements.get("breakfastFoods").children[0].innerHTML, /30 cal · P 0\.6g · C 6\.0g/);
 });
 
+test("shows sugar only when available", async () => {
+  const none = setup();
+  await vm.runInContext("loadDiary()", none.context);
+  assert.doesNotMatch(none.elements.get("breakfastFoods").children[0].innerHTML, /Sugar/);
+  assert.equal(none.elements.get("sugarStat").hidden, true);
+  const withSugar = setup();
+  await vm.runInContext("loadDiary()", withSugar.context);
+  const out = vm.runInContext("scaledNutrition({calories:1,sugar_g:4}, 2).sugar", withSugar.context);
+  assert.equal(out, 8);
+});
+
 test("reports read and delete permission errors instead of hiding entries", async () => {
   const deniedRead = setup({ errorTable: "recipe_logs" });
   await vm.runInContext("loadDiary()", deniedRead.context);

@@ -41,7 +41,7 @@ async function loadDiary() {
 
     const [foodResult, recipeResult] = await Promise.all([
       supabaseClient.from("food_logs")
-        .select("id,servings,meal_type,food_id,canada_foods(item_name,calories,protein_g,carbs_g,fat_g),restaurant_foods(item_name,calories,protein_g,carbs_g,fat_g,restaurant)")
+        .select("id,servings,meal_type,food_id,canada_foods(item_name,calories,protein_g,carbs_g,fat_g,sugar_g),restaurant_foods(item_name,calories,protein_g,carbs_g,fat_g,sugar_g,restaurant)")
         .eq("user_id", user.id).eq("log_date", date).order("created_at", { ascending: true }),
       supabaseClient.from("recipe_logs")
         .select("id,recipe_id,servings,meal_type")
@@ -81,11 +81,11 @@ function renderDiary(foodLogs, recipeLogs, recipes) {
     const row = document.createElement("div");
     row.className = "food-item";
     row.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center">
+      <div class="food-item-row">
         <div>
           <div class="food-name">${escapeHTML(name)}</div>
           <div class="food-macros">${nutrition
-            ? `${Math.round(nutrition.calories)} cal · P ${nutrition.protein.toFixed(1)}g · C ${nutrition.carbs.toFixed(1)}g · F ${nutrition.fat.toFixed(1)}g`
+            ? `${Math.round(nutrition.calories)} cal · P ${nutrition.protein.toFixed(1)}g · C ${nutrition.carbs.toFixed(1)}g · F ${nutrition.fat.toFixed(1)}g${nutrition.sugar == null ? "" : ` · Sugar ${nutrition.sugar.toFixed(1)}g`}`
             : "Nutrition unavailable"}${note ? ` · ${escapeHTML(note)}` : ""}</div>
         </div>
         <button type="button" class="delete-food" aria-label="Delete ${escapeHTML(name)}">🗑️</button>
@@ -125,6 +125,7 @@ function renderDiary(foodLogs, recipeLogs, recipes) {
       meals[meal].appendChild(empty);
     }
   }
+  document.getElementById("sugarStat").hidden = totals.sugar === undefined;
   for (const [id, value] of Object.entries(totals)) {
     const label = id[0].toUpperCase() + id.slice(1);
     document.getElementById(`total${label}`).textContent = Math.round(value) + (id === "calories" ? "" : "g");
