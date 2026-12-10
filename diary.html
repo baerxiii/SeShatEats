@@ -131,8 +131,8 @@ body{
 
     grid-template-columns:
         repeat(
-            4,
-            1fr
+            auto-fit,
+            minmax(150px,1fr)
         );
 
     gap:15px;
@@ -316,7 +316,11 @@ body{
 
 }
 
-    .delete-food{
+    .card[hidden]{display:none}
+.sugar{
+    background:linear-gradient(135deg,#e91e63,#c2185b);
+}
+.delete-food{
 
     border:none;
 
@@ -446,6 +450,12 @@ body{
             </div>
 
         </div>
+
+        <div class="card sugar" id="sugarStat" hidden>
+            <div class="label">Sugar</div>
+            <div class="value" id="totalSugar">0g</div>
+        </div>
+
 
     </div>
 
