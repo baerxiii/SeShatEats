@@ -2,7 +2,7 @@
 :root{color-scheme:light;--ink:#334155;--muted:#64748b;--line:#eee;--paper:#f3f6fb;--surface:#fff;--green:#176b48;--green-dark:#14543a;--mint:#e7f5eb;--orange:#ff9800;--red:#ef4444;--blue:#2980b9;--shadow:0 4px 12px rgba(0,0,0,.08)}
 *{box-sizing:border-box}
 html{min-height:100%;background:var(--paper)}
-body{max-width:1240px;min-height:100vh;margin:0 auto;padding:20px;color:var(--ink);background:var(--paper);font:16px/1.5 'Segoe UI',sans-serif}
+body{max-width:1200px;min-height:100vh;margin:0 auto;padding:20px;color:var(--ink);background:var(--paper);font:16px/normal 'Segoe UI',sans-serif}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:25px;padding:14px 20px;background:#fff;border-radius:16px;box-shadow:var(--shadow)}
 nav a{color:#475569;font-weight:600;text-decoration:none}
 nav a:hover,nav a[aria-current="page"]{color:var(--green)}
@@ -11,15 +11,15 @@ header{margin-bottom:25px}
 header>p:first-child{color:var(--muted);font-size:13px;font-weight:600}
 h1,h2,h3{color:var(--ink);line-height:1.2}
 h1{margin:0;font-size:2em}
-h2{font-size:1.35rem}
+h2{font-size:1.5em}
 p{color:var(--muted)}
 a{color:var(--green);font-weight:600;text-decoration:none}
 a:hover{color:var(--green-dark);text-decoration:underline}
 .hero-copy{padding:0}
 .hero-copy .hero-link{display:inline-flex;margin-top:8px;padding:10px 16px;border-radius:10px;background:var(--green);color:#fff}
 .hero-copy .hero-link:hover{background:var(--green-dark);text-decoration:none}
-.card,.food-card,.search-result{margin:16px 0;padding:20px;background:var(--surface);border:0;border-radius:20px;box-shadow:var(--shadow)}
-button,.category-btn{appearance:none;border:0;border-radius:10px;padding:10px 16px;background:var(--green);color:#fff;font:inherit;cursor:pointer}
+.card,.food-card,.search-result{margin:0 0 20px;padding:20px;background:var(--surface);border:0;border-radius:20px;box-shadow:var(--shadow)}
+button,.category-btn{appearance:none;border:0;border-radius:10px;padding:10px 16px;background:var(--green);color:#fff;font:inherit;font-size:13.333px;cursor:pointer}
 button:hover,.category-btn:hover{background:var(--green-dark)}
 button:disabled{opacity:.6;cursor:not-allowed}
 button.secondary{background:#eaf3ec;color:var(--green-dark)}
