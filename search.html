@@ -242,10 +242,10 @@ async function searchOpenFoodFactsV2(query) {
         });
 }
 
-async function searchNutritionix(query) {
-    const { data, error } = await supabaseClient.functions.invoke('nutritionix-search', { body: { query } });
-    if (error) throw new Error(`Nutritionix: ${error.message}`);
-    if (data?.error) throw new Error(`Nutritionix: ${data.error}`);
+async function searchSpoonacular(query) {
+    const { data, error } = await supabaseClient.functions.invoke('spoonacular-search', { body: { query } });
+    if (error) throw new Error(`Spoonacular: ${error.message}`);
+    if (data?.error) throw new Error(`Spoonacular: ${data.error}`);
     return data?.foods || [];
 }
 
@@ -257,10 +257,10 @@ async function searchOnlineDatabases(query) {
     }
 
     try {
-        const providers = [searchNutritionix(query), searchOpenFoodFactsV2(query)];
+        const providers = [searchSpoonacular(query), searchOpenFoodFactsV2(query)];
         if (USDA_API_KEY) providers.push(searchUSDA(query));
         const settled = await Promise.allSettled(providers);
-        // Nutritionix first (cleanest names), then USDA, then Open Food Facts.
+        // Spoonacular first (brands and menu items), then USDA, then Open Food Facts.
         const items = [settled[0], settled[2], settled[1]]
             .filter(r => r?.status === 'fulfilled')
             .flatMap(r => r.value);

@@ -42,10 +42,10 @@ Open `admin/menu-importer.html` to prepare menu data from CSV or extract text fr
 
 Food catalogs are intended to be readable by the app. Diary data should be owner-scoped with Row Level Security. Review existing permissive policies because PostgreSQL permissive policies combine with OR. Never expose a service-role key in browser code.
 
-## Nutritionix lookup (optional)
+## Spoonacular lookup (optional)
 
-Search also queries Nutritionix through the `nutritionix-search` Supabase Edge Function, which keeps the API keys out of the browser. If it isn't deployed, search silently falls back to USDA and Open Food Facts.
+Search also queries Spoonacular grocery products and restaurant menu items through the `spoonacular-search` Supabase Edge Function, which keeps the API key out of the browser. If it isn't deployed, search falls back to USDA and Open Food Facts. The free plan has a small daily quota, and each search uses several requests.
 
-1. Get an app ID and key at https://developer.nutritionix.com/.
-2. In the Supabase dashboard, open **Edge Functions → Secrets** and add `NUTRITIONIX_APP_ID` and `NUTRITIONIX_APP_KEY`.
-3. Create a function named `nutritionix-search` and paste in `supabase/functions/nutritionix-search/index.ts` (or run `supabase functions deploy nutritionix-search`).
+1. Get a key at https://spoonacular.com/food-api.
+2. In the Supabase dashboard, open **Edge Functions → Secrets** and add `SPOONACULAR_API_KEY`.
+3. Create a function named `spoonacular-search` and paste in `supabase/functions/spoonacular-search/index.ts` (or run `supabase functions deploy spoonacular-search`).
