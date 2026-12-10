@@ -41,3 +41,11 @@ Open `admin/menu-importer.html` to prepare menu data from CSV or extract text fr
 ## Security
 
 Food catalogs are intended to be readable by the app. Diary data should be owner-scoped with Row Level Security. Review existing permissive policies because PostgreSQL permissive policies combine with OR. Never expose a service-role key in browser code.
+
+## Nutritionix lookup (optional)
+
+Search also queries Nutritionix through the `nutritionix-search` Supabase Edge Function, which keeps the API keys out of the browser. If it isn't deployed, search silently falls back to USDA and Open Food Facts.
+
+1. Get an app ID and key at https://developer.nutritionix.com/.
+2. In the Supabase dashboard, open **Edge Functions → Secrets** and add `NUTRITIONIX_APP_ID` and `NUTRITIONIX_APP_KEY`.
+3. Create a function named `nutritionix-search` and paste in `supabase/functions/nutritionix-search/index.ts` (or run `supabase functions deploy nutritionix-search`).
