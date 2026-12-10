@@ -242,28 +242,30 @@ async function searchOpenFoodFactsV2(query) {
         });
 }
 
+async function searchNutritionix(query) {
+    const { data, error } = await supabaseClient.functions.invoke('nutritionix-search', { body: { query } });
+    if (error) throw new Error(`Nutritionix: ${error.message}`);
+    if (data?.error) throw new Error(`Nutritionix: ${data.error}`);
+    return data?.foods || [];
+}
+
 async function searchOnlineDatabases(query) {
-    const cacheKey = `seshateats_online_v2_${query.toLowerCase()}`;
+    const cacheKey = `seshateats_online_v3_${query.toLowerCase()}`;
     const cached = sessionStorage.getItem(cacheKey);
     if (cached) {
         return { source: 'Online', data: JSON.parse(cached), error: null };
     }
 
     try {
-        let items = [];
-        if (USDA_API_KEY) {
-            // Try USDA first (fast & reliable), and also try Open Food Facts for Canadian packaging/images
-            const [usdaRes, offRes] = await Promise.allSettled([
-                searchUSDA(query),
-                searchOpenFoodFactsV2(query)
-            ]);
-            if (offRes.status === 'fulfilled') items.push(...offRes.value);
-            if (usdaRes.status === 'fulfilled') items.push(...usdaRes.value);
-            if (!items.length && usdaRes.status === 'rejected' && offRes.status === 'rejected') {
-                throw offRes.reason;
-            }
-        } else {
-            items = await searchOpenFoodFactsV2(query);
+        const providers = [searchNutritionix(query), searchOpenFoodFactsV2(query)];
+        if (USDA_API_KEY) providers.push(searchUSDA(query));
+        const settled = await Promise.allSettled(providers);
+        // Nutritionix first (cleanest names), then USDA, then Open Food Facts.
+        const items = [settled[0], settled[2], settled[1]]
+            .filter(r => r?.status === 'fulfilled')
+            .flatMap(r => r.value);
+        if (!items.length && settled.every(r => r.status === 'rejected')) {
+            throw settled[1].reason;
         }
 
         if (items.length) {
@@ -362,6 +364,7 @@ async function searchFoods(includeOnline = true) {
     const rank = { Restaurant: 0, Canada: 1, Online: 2 };
     foods.sort((a, b) => {
         if (rank[a.source] !== rank[b.source]) return rank[a.source] - rank[b.source];
+        if (a.source === 'Online') return 0;
         return (a.item_name || '').localeCompare(b.item_name || '');
     });
 
@@ -531,6 +534,7 @@ document.getElementById('addFoodForm').addEventListener('submit', async event =>
                         protein_g: selectedFood.protein_g,
                         carbs_g: selectedFood.carbs_g,
                         fat_g: selectedFood.fat_g,
+                        sugar_g: optionalNutrient(selectedFood.sugar_g),
                         fiber_g: selectedFood.fiber_g,
                         sodium_mg: selectedFood.sodium_mg,
                         source: sourceLabel,
